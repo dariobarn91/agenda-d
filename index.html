@@ -6378,7 +6378,7 @@ function vtMatch(studs,entry){
     var sc=words.length*10;
     if(ini.length){
       var rest=entry.filter(function(t){return words.indexOf(t)<0});
-      if(!ini.every(function(i){return rest.some(function(t){return t.charAt(0)===i})}))return;
+      var iok=ini.every(function(i){return rest.some(function(t){return t.charAt(0)===i})});if(!iok){if(!vtOcrMode)return;sc-=5}
       sc+=5;
     }
     if(sc>bs){bs=sc;best=s;tie=false}else if(sc===bs)tie=true;
@@ -6521,7 +6521,7 @@ async function vtOcrFill(od,img,studs,cells){
     var m=vtMatch(studs,vtTok(String(l.text||'')));if(!m)return;
     cy.push((b.y0+b.y1)/2);
     if(have[m.id]){var ws=(l.words||[]).filter(function(x){return x.bbox&&vtGrade(x.text)!==null}),wl=ws[ws.length-1];if(wl){gx0.push(wl.bbox.x0);gx1.push(wl.bbox.x1)}}
-    else todo.push({b:b,id:m.id});
+    todo.push({b:b,id:m.id,has:!!have[m.id]});
   });
   if(!todo.length)return;
   cy.sort(function(a,b){return a-b});var ps=[];for(i=1;i<cy.length;i++)ps.push(cy[i]-cy[i-1]);ps.sort(function(a,b){return a-b});
@@ -6537,7 +6537,7 @@ async function vtOcrFill(od,img,studs,cells){
     var bx={x:Math.max(0,col?x0:b.x1+4),y:Math.max(0,c0-half)};
     bx.w=Math.min(W,x1)-bx.x;bx.h=Math.min(H,c0+half)-bx.y;
     if(bx.w<8||bx.h<8)continue;
-    var c=vtCropCv(bmp,bx),txt=await rd(c,'7'),v=vtGrade(txt),ink=c.ink;
+    var c=vtCropCv(bmp,bx),ink=c.ink;if(t.has){var mine=cells.filter(function(q){return q.sid===t.id});if(mine.length===1&&mine[0].v%1===0&&mine[0].v<10&&ink&&ink.h>8&&ink.w/ink.h>=1.1)mine[0].v+=0.5;continue}var txt=await rd(c,'7'),v=vtGrade(txt);
     /* mezzo voto: il simbolo ½ spesso non viene letto, ma si riconosce dalla larghezza */
     if(ink&&ink.h>8&&ink.w/ink.h>=1.1&&!/[+\-–]/.test(txt)&&!/[%\/]/.test(txt)&&!/^\d[.,]\d$/.test(txt)){
       var dg=await rd(vtCropCv(bmp,{x:bx.x+(ink.x-30)/(c.width-60)*bx.w-2,y:bx.y,w:Math.max(8,ink.h*0.62/(c.height-60)*bx.h)+4,h:bx.h}),'10');
