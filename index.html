@@ -7937,12 +7937,12 @@ window.AgendaGuida={start:start,active:function(){return !!root||watching}};
 #inst .in-row button{flex:1;min-height:48px;border-radius:14px;border:0;font:700 17px var(--font-ui,system-ui,sans-serif);cursor:pointer;touch-action:manipulation}
 #inst .in-sec{background:var(--blue-bg);color:var(--blue)}
 #inst .in-go{background:var(--blue);color:var(--on-blue)}
-#inst .in-card:focus{outline:none}#inst button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#inst .in-card:focus{outline:none}#inst .in-col{flex-direction:column}#inst .in-col button{min-height:56px}#inst button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 </style>
 <script id="install-js">
 (function(){
 if(window.AgendaInstall)return;
-var ua=navigator.userAgent||'',root=null,dp=null,last=null;
+var ua=navigator.userAgent||'',root=null,dp=null,last=null,pick=null;
 var IOS=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 var AND=/android/i.test(ua);
 var IOSALT=IOS&&/crios|fxios|edgios|opios|gsa\/|duckduckgo/i.test(ua);
@@ -7954,13 +7954,13 @@ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=
 window.addEventListener('appinstalled',function(){dp=null;if(root)render()});
 function content(){
   if(standalone())return {t:'L’app è già installata',ok:'Stai usando Agenda docente come app.',n:'Apri sempre l’app dall’icona nella schermata Home: i promemoria e le notifiche funzionano da lì.'};
-  var home='Apri Agenda docente dalla nuova icona: da lì funzionano anche i promemoria.';
-  if(IOS){
+  var home='Apri Agenda docente dalla nuova icona: da lì funzionano anche i promemoria.';if(!pick)return {choose:true,t:'Che telefono hai?',i:'L’installazione cambia da iPhone ad Android: scegli il tuo dispositivo.'};var m=pick;if(m==='other')m=(AND||IOS)?'and':'pc';
+  if(m==='ios'){
     var s=['Tocca <b>Condividi</b> '+SHARE+' nella barra di Safari (in basso su iPhone, in alto su iPad).','Scorri il menu e tocca <b>Aggiungi alla schermata Home</b>. Se non lo vedi, scorri fino in fondo all’elenco.','Tocca <b>Aggiungi</b> in alto a destra.',home];
     if(IOSALT)return {t:'Aggiungi l’app alla schermata Home',i:'Su iPhone e iPad l’installazione si fa da <b>Safari</b>. Copia l’indirizzo, aprilo in Safari e segui i passi.',copy:true,s:s,n:'Per le notifiche serve iOS 16.4 o successivo, e l’app aperta dall’icona.'};
     return {t:'Aggiungi l’app alla schermata Home',s:s,n:'Per le notifiche serve iOS 16.4 o successivo, e l’app aperta dall’icona.'};
   }
-  if(AND){
+  if(m==='and'){
     var a=FF?['Tocca i tre puntini <b>⋮</b> del browser.','Tocca <b>Installa</b>.','Conferma.',home]:SAM?['Tocca il menu <b>≡</b> in basso a destra.','Tocca <b>Aggiungi pagina a</b> e poi <b>Schermata Home</b>.','Conferma con <b>Aggiungi</b>.',home]:['Tocca i tre puntini <b>⋮</b> in alto a destra del browser.','Tocca <b>Installa app</b> (o <b>Aggiungi a schermata Home</b>).','Conferma con <b>Installa</b>.',home];
     return {t:'Installa l’app sul telefono',i:dp?'Puoi installarla subito con un tocco, oppure seguire i passi qui sotto.':'',now:!!dp,s:a,n:'Dopo l’installazione l’icona compare nella schermata Home e tra le app.'};
   }
@@ -7970,12 +7970,13 @@ function content(){
 }
 function render(){
   var c=content(),h='<div class="in-card"><div class="in-top"><span class="in-n">Installa l’app</span><button type="button" class="in-x" data-i="close">Chiudi</button></div><h2 id="inst-t">'+c.t+'</h2>';
+  if(c.choose){if(c.i)h+='<p>'+c.i+'</p>';h+='<div class="in-row in-col"><button type="button" class="in-go" data-i="p-ios">iPhone o iPad</button><button type="button" class="in-sec" data-i="p-other">Android o altro</button></div></div>';root.innerHTML=h;var f0=root.querySelector('.in-card');if(f0){f0.setAttribute('tabindex','-1');try{f0.focus({preventScroll:true})}catch(e){}}return}
   if(c.ok)h+='<div class="in-ok" role="status">✓ '+c.ok+'</div>';
   if(c.i)h+='<p>'+c.i+'</p>';
   if(c.now)h+='<div class="in-row" style="margin:0 0 14px"><button type="button" class="in-go" data-i="now">Installa ora</button></div>';
   if(c.s){h+='<ol>';c.s.forEach(function(x){h+='<li><span>'+x+'</span></li>'});h+='</ol>'}
   if(c.n)h+='<p class="in-note">'+c.n+'</p>';
-  h+='<div class="in-row">'+(c.copy?'<button type="button" class="in-sec" data-i="copy">Copia indirizzo</button>':'')+'<button type="button" class="'+(c.now?'in-sec':'in-go')+'" data-i="close">Ho capito</button></div></div>';
+  h+='<div class="in-row">'+(c.ok?'':'<button type="button" class="in-sec" data-i="p-back">Cambia</button>')+(c.copy?'<button type="button" class="in-sec" data-i="copy">Copia indirizzo</button>':'')+'<button type="button" class="'+(c.now?'in-sec':'in-go')+'" data-i="close">Ho capito</button></div></div>';
   root.innerHTML=h;
   var f=root.querySelector('.in-card');if(f){f.setAttribute('tabindex','-1');try{f.focus({preventScroll:true})}catch(e){}}
 }
@@ -7996,13 +7997,13 @@ function onKey(e){
 }
 function open(){
   if(root)return;
-  last=document.activeElement;
+  last=document.activeElement;pick=null;
   root=document.createElement('div');root.id='inst';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-labelledby','inst-t');
   root.addEventListener('click',function(e){
     if(e.target===root){close();return}
     var b=e.target.closest&&e.target.closest('[data-i]');if(!b)return;
     var g=b.getAttribute('data-i');
-    if(g==='close')close();
+    if(g==='close')close();else if(g==='p-ios'){pick='ios';render()}else if(g==='p-other'){pick='other';render()}else if(g==='p-back'){pick=null;render()}
     else if(g==='now'&&dp){var d=dp;dp=null;try{d.prompt();d.userChoice.then(function(){if(root)render()},function(){})}catch(x){}render()}
     else if(g==='copy'){
       var done=function(ok){b.textContent=ok?'Indirizzo copiato':'Copia non riuscita'};
