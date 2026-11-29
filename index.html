@@ -6512,6 +6512,10 @@ function vtCropCv(bmp,b){
   c.ink=X1>=0?{x:X0,y:Y0,w:X1-X0+1,h:Y1-Y0+1}:null;
   return c;
 }
+async function vtLeftDigit(bmp,bx,c,ink,rd){
+  var dg=await rd(vtCropCv(bmp,{x:bx.x+(ink.x-30)/(c.width-60)*bx.w-2,y:bx.y,w:Math.max(8,ink.h*0.62/(c.height-60)*bx.h)+4,h:bx.h}),'10');
+  var m=/^[1-9]/.exec(dg);return m?Number(m[0]):null;
+}
 async function vtOcrFillCols(od,img,studs,cells,hdr){
   if(!od.w||!od.lines.length)return;
   var W=od.W,H=od.H,U=W/300,i,j,rows=[],cy=[];
@@ -6532,7 +6536,7 @@ async function vtOcrFillCols(od,img,studs,cells,hdr){
     if(bx.w<8||bx.h<8)continue;
     var c=vtCropCv(bmp,bx),ink=c.ink;if(!ink||ink.h<8)continue;
     var ex=cells.filter(function(q){return q.sid===r.id&&Math.abs(q.key-h.c)<=8})[0],wide=ink.w/ink.h>=1.1;
-    if(ex){if(wide&&ex.v%1===0&&ex.v<10)ex.v+=0.5;continue}
+    if(ex){var fr=ex.v%1;if(wide&&ex.v<10&&(fr===0||fr===0.5)){var d1=await vtLeftDigit(bmp,bx,c,ink,rd);ex.v=(d1!==null?d1:Math.floor(ex.v))+0.5}if(ex.v<4&&fr!==0.25&&fr!==0.75){var t2=vtGrade(await rd(c,'7'));if(t2!==null&&t2>=4)ex.v=t2}continue}
     var txt=await rd(c,'7'),v=vtGrade(txt);
     if(wide&&!/[+\-–%\/]/.test(txt)&&!/^\d[.,]\d$/.test(txt)){
       var dg=await rd(vtCropCv(bmp,{x:bx.x+(ink.x-30)/(c.width-60)*bx.w-2,y:bx.y,w:Math.max(8,ink.h*0.62/(c.height-60)*bx.h)+4,h:bx.h}),'10');
@@ -6566,7 +6570,7 @@ async function vtOcrFill(od,img,studs,cells,hdr){if(hdr&&hdr.length)return vtOcr
     var bx={x:Math.max(0,col?x0:b.x1+4),y:Math.max(0,c0-half)};
     bx.w=Math.min(W,x1)-bx.x;bx.h=Math.min(H,c0+half)-bx.y;
     if(bx.w<8||bx.h<8)continue;
-    var c=vtCropCv(bmp,bx),ink=c.ink;if(t.has){var mine=cells.filter(function(q){return q.sid===t.id});if(mine.length===1&&mine[0].v%1===0&&mine[0].v<10&&ink&&ink.h>8&&ink.w/ink.h>=1.1)mine[0].v+=0.5;continue}var txt=await rd(c,'7'),v=vtGrade(txt);
+    var c=vtCropCv(bmp,bx),ink=c.ink;if(t.has){var mine=cells.filter(function(q){return q.sid===t.id});if(mine.length===1&&mine[0].v%1===0&&mine[0].v<10&&ink&&ink.h>8&&ink.w/ink.h>=1.1){var d2=await vtLeftDigit(bmp,bx,c,ink,rd);mine[0].v=(d2!==null?d2:mine[0].v)+0.5}continue}var txt=await rd(c,'7'),v=vtGrade(txt);
     /* mezzo voto: il simbolo ½ spesso non viene letto, ma si riconosce dalla larghezza */
     if(ink&&ink.h>8&&ink.w/ink.h>=1.1&&!/[+\-–]/.test(txt)&&!/[%\/]/.test(txt)&&!/^\d[.,]\d$/.test(txt)){
       var dg=await rd(vtCropCv(bmp,{x:bx.x+(ink.x-30)/(c.width-60)*bx.w-2,y:bx.y,w:Math.max(8,ink.h*0.62/(c.height-60)*bx.h)+4,h:bx.h}),'10');
