@@ -1,5 +1,5 @@
 /* Agenda docente - service worker: uso offline e notifiche locali */
-const VERSION = 'ad-v13';
+const VERSION = 'ad-v14';
 const CORE = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 const EXTERNAL_OK = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com', 'tessdata.projectnaptha.com'];
 

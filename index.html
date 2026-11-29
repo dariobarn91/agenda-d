@@ -6362,7 +6362,7 @@ function vtGrade(t){
   var r=/^(\d{1,2})\s*[\/\-–]\s*(\d{1,2})$/.exec(t);
   if(r&&Number(r[2])===Number(r[1])+1)return Number(r[1])+0.5;
   if(vtOcrMode){
-    t=t.replace(/[|\[\]{}()«»"'`´‘’_~]/g,'');if(!t)return null;var q=/^[QqOoGgDU]{1,2}([+\-–])$/.exec(t);if(q)return q[1]==='+'?9.25:8.75;var h4=/^([5-9])[24]$/.exec(t);if(h4)return Number(h4[1])+0.5;var h=/^(\d)\s*(?:%|1\/2|¥|[vVyY½])$/.exec(t);if(h)return Number(h[1])+0.5;var h2=/^([5-9])\s*(?:[¥vVyY%\/]{1,2}2?|12)$/.exec(t);if(h2)return Number(h2[1])+0.5;
+    t=t.replace(/[|\[\]{}()«»"'`´‘’_~]/g,'');if(!t)return null;if(/^\d[.,]\d{2}$/.test(t))return null;var q=/^[QqOoGgDU]{1,2}([+\-–])$/.exec(t);if(q)return q[1]==='+'?9.25:8.75;var h4=/^([5-9])[24]$/.exec(t);if(h4)return Number(h4[1])+0.5;var h=/^(\d)\s*(?:%|1\/2|¥|[vVyY½])$/.exec(t);if(h)return Number(h[1])+0.5;var h2=/^([5-9])\s*(?:[¥vVyY%\/]{1,2}2?|12)$/.exec(t);if(h2)return Number(h2[1])+0.5;
     if(/^[Tt][vVyYhH%]$/.test(t))return 7.5;
     if(t==='1')return null;
     var d=/^(\d)[:;](\d)$/.exec(t);if(d)return Number(d[1])+Number(d[2])/10;
@@ -6463,7 +6463,7 @@ function vtFill(i){
   var n=0;
   Object.keys(col.vals).forEach(function(sid){var e=inp(sid);if(!e)return;if(!(sid in V.prev))V.prev[sid]=e.value;e.value=fmtVoto(col.vals[sid]);S.gv[sid]=e.value;n++});
   var miss=V.studs.filter(function(s){return col.vals[s.id]===undefined}).map(function(s){return s.name});
-  vtSay('Ho letto '+n+(n===1?' voto':' voti')+' su '+V.studs.length+' alunni'+(V.cols.length>1?' dalla colonna «'+col.label+'»':'')+(miss.length?'. Senza voto: '+miss.slice(0,6).join(', ')+(miss.length>6?' e altri '+(miss.length-6):''):'')+'.'+(V.cols.length>1?' Se non è la colonna giusta, cambiala qui sotto.':'')+(V.ocr?' La lettura di una foto senza Claude è meno precisa: controlla ogni voto.':' Controlla i voti prima di salvare.')+(V.ocr?' [lettura v13'+(V.mx?' a colonne':' a righe')+']':''));
+  vtSay('Ho letto '+n+(n===1?' voto':' voti')+' su '+V.studs.length+' alunni'+(V.cols.length>1?' dalla colonna «'+col.label+'»':'')+(miss.length?'. Senza voto: '+miss.slice(0,6).join(', ')+(miss.length>6?' e altri '+(miss.length-6):''):'')+'.'+(V.cols.length>1?' Se non è la colonna giusta, cambiala qui sotto.':'')+(V.ocr?' La lettura di una foto senza Claude è meno precisa: controlla ogni voto.':' Controlla i voti prima di salvare.'));
 }
 function vtErr(e){
   var c=e&&e.code;
@@ -6616,17 +6616,17 @@ async function startVotiImport(file){
         ocr=true;vtSay('Sto leggendo il testo della foto. Alla prima volta può richiedere una quindicina di secondi.');
         await loadScript(LIBS.tesseract);
         var od=await vtOcrOpen(img),otxt=od.text;
-        vtOcrMode=true;try{var xr=0;if(od.W&&od.lines.length)od.lines.forEach(function(l){var ws=(l.words||[]).filter(function(w){return w.bbox&&String(w.text||'').trim()});if(!ws.length)return;var tk=ws.map(function(w){return {t:String(w.text).trim(),c:(w.bbox.x0+w.bbox.x1)/2*300/od.W}});xr++;row(tk,true);if(!hdr.length){var dg=tk.filter(function(k){return /^\d$/.test(k.t)});if(dg.length>=2&&dg.length<=8&&dg.every(function(k,i){return Number(k.t)===i+1})&&!vtMatch(studs,vtTok(tk.map(function(k){return k.t}).join(' '))))dg.forEach(function(k){hdr.push({n:k.t,c:k.c})})}});if(xr&&hdr.length>=2)mode='x';else{cells.length=0;hdr.length=0;textRows(otxt.split(/\r?\n/))}}finally{vtOcrMode=false}
-        vtSay('Ricontrollo i voti che non ho letto…');vtOcrMode=true;try{await vtOcrFill(od,img,studs,cells,mode==='x'?hdr:null)}catch(e){}finally{vtOcrMode=false;if(od.w){try{await od.w.terminate()}catch(e){}}}
+        vtOcrMode=true;var ctr=[];try{var xr=0;if(od.W&&od.lines.length)od.lines.forEach(function(l){var ws=(l.words||[]).filter(function(w){return w.bbox&&String(w.text||'').trim()});if(!ws.length)return;var tk=ws.map(function(w){return {t:String(w.text).trim(),c:(w.bbox.x0+w.bbox.x1)/2*300/od.W}});xr++;row(tk,true);if(!hdr.length){var dg=tk.filter(function(k){return /^\d$/.test(k.t)});if(dg.length>=2&&dg.length<=8&&dg.every(function(k,i){return Number(k.t)===i+1})&&!vtMatch(studs,vtTok(tk.map(function(k){return k.t}).join(' '))))dg.forEach(function(k){hdr.push({n:k.t,c:k.c})})}});if(xr&&hdr.length<2){var gs=[];cells.slice().sort(function(a,b){return a.key-b.key}).forEach(function(c){var g=gs[gs.length-1];if(g&&Math.abs(c.key-g.mean)<=6){g.n++;g.mean=(g.mean*(g.n-1)+c.key)/g.n}else gs.push({mean:c.key,n:1})});var nr=Object.keys(cells.reduce(function(o,c){o[c.sid]=1;return o},{})).length,need=Math.max(3,Math.round(nr*0.3));ctr=gs.filter(function(g){return g.n>=need}).map(function(g){return {n:'',c:g.mean}})}if(xr&&(hdr.length>=2||ctr.length>=2))mode='x';else{cells.length=0;hdr.length=0;textRows(otxt.split(/\r?\n/))}}finally{vtOcrMode=false}
+        vtSay('Ricontrollo i voti che non ho letto…');vtOcrMode=true;try{await vtOcrFill(od,img,studs,cells,mode==='x'?(hdr.length?hdr:ctr):null)}catch(e){}finally{vtOcrMode=false;if(od.w){try{await od.w.terminate()}catch(e){}}}
       }
     }else throw {code:'filetype'};
     if(sheet!==S||!document.querySelector('.gv'))return;
     if(mode==='x'&&hdr.length){var mn=Math.min.apply(null,hdr.map(function(x){return x.c}))-10;cells=cells.filter(function(c){return c.key>=mn})}
-    var cols=vtCols(cells,mode,hdr,labs);if(ocr&&mode==='x'){var vcs=cols.filter(function(c){return /^Voto /.test(c.label)});if(vcs.length)cols=vcs}
+    var cols=vtCols(cells,mode,hdr,labs);if(ocr&&mode==='x'){var vcs=cols.filter(function(c){return /^Voto /.test(c.label)});if(vcs.length)cols=vcs;else{var big=cols.filter(function(c){return c.n>=3});if(big.length)cols=big}}
     if(!cols.length){vtSay('Non ho trovato voti che riesco ad associare agli alunni di questa classe. Controlla che nel file ci siano cognome (e nome) e voto sulla stessa riga.');return}
     var def=-1;
     cols.forEach(function(c,i){if(/^Voto /.test(c.label))def=i});
-    if(def<0){def=0;cols.forEach(function(c,i){if(c.n>cols[def].n)def=i})}
+    if(def<0){def=0;if(!(ocr&&mode==='x'))cols.forEach(function(c,i){if(c.n>cols[def].n)def=i})}if(ocr&&mode==='x')def=0;
     S.vt={cols:cols,studs:studs,prev:{},ocr:ocr,cur:def,mx:mode==='x'};
     vtPick(S);vtFill(def);
   }catch(e){
