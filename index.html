@@ -6463,7 +6463,7 @@ function vtFill(i){
   var n=0;
   Object.keys(col.vals).forEach(function(sid){var e=inp(sid);if(!e)return;if(!(sid in V.prev))V.prev[sid]=e.value;e.value=fmtVoto(col.vals[sid]);S.gv[sid]=e.value;n++});
   var miss=V.studs.filter(function(s){return col.vals[s.id]===undefined}).map(function(s){return s.name});
-  vtSay('Ho letto '+n+(n===1?' voto':' voti')+' su '+V.studs.length+' alunni'+(V.cols.length>1?' dalla colonna «'+col.label+'»':'')+(miss.length?'. Senza voto: '+miss.slice(0,6).join(', ')+(miss.length>6?' e altri '+(miss.length-6):''):'')+'.'+(V.cols.length>1?' Se non è la colonna giusta, cambiala qui sotto.':'')+(V.ocr?' La lettura di una foto senza Claude è meno precisa: controlla ogni voto.':' Controlla i voti prima di salvare.'));
+  vtSay('Ho letto '+n+(n===1?' voto':' voti')+' su '+V.studs.length+' alunni'+(V.cols.length>1?' dalla colonna «'+col.label+'»':'')+(miss.length?'. Senza voto: '+miss.slice(0,6).join(', ')+(miss.length>6?' e altri '+(miss.length-6):''):'')+'.'+(V.cols.length>1?' Se non è la colonna giusta, cambiala qui sotto.':'')+(V.ocr?' La lettura di una foto senza Claude è meno precisa: controlla ogni voto.':' Controlla i voti prima di salvare.')+(V.ocr?' [lettura v13'+(V.mx?' a colonne':' a righe')+']':''));
 }
 function vtErr(e){
   var c=e&&e.code;
@@ -6627,7 +6627,7 @@ async function startVotiImport(file){
     var def=-1;
     cols.forEach(function(c,i){if(/^Voto /.test(c.label))def=i});
     if(def<0){def=0;cols.forEach(function(c,i){if(c.n>cols[def].n)def=i})}
-    S.vt={cols:cols,studs:studs,prev:{},ocr:ocr,cur:def};
+    S.vt={cols:cols,studs:studs,prev:{},ocr:ocr,cur:def,mx:mode==='x'};
     vtPick(S);vtFill(def);
   }catch(e){
     if(sheet===S)vtSay(vtErr(e));
