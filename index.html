@@ -168,6 +168,14 @@ body.navhide .fab{translate:0 14px}
 .swr.swo{overflow:visible!important}
 .swa{display:none;position:absolute;left:100%;top:0;bottom:0;width:156px;box-sizing:border-box;padding-left:8px;gap:6px}
 .swr.swo .swa{display:flex}
+.swt{display:none}
+@media (hover:hover) and (pointer:fine){
+.swr .swt{display:inline-flex;align-items:center;justify-content:center;position:absolute;right:92px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;background:var(--blue-bg);color:var(--blue);cursor:pointer;opacity:0;transition:opacity .15s;z-index:2}
+.swr:hover .swt,.swr.swo .swt,.swt:focus-visible{opacity:1}
+.swr .swt svg{transform:rotate(180deg);transition:transform .2s}
+.swr.swo .swt svg{transform:none}
+.swr.swok .swt{display:none}
+}
 .swb{flex:1;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:700 12.5px/1.1 var(--font-ui);cursor:pointer;user-select:none;-webkit-user-select:none}
 .swb.e{background:var(--blue-bg);color:var(--blue)}
 .swb.d{background:var(--red);color:#fff}
@@ -3188,7 +3196,7 @@ function openColl(id,sid,dt){
   if(cS)cS.addEventListener('change',collSum);
 }
 function isCollDone(x){return x.noshow!==true&&(x.done===true||(x.done===undefined&&!!String(x.esito||'').trim()))}
-var EV_COLL={collegio:1,consiglio:1,dipartimento:1,colloquio:1};
+var EV_COLL={collegio:1,consiglio:1,dipartimento:1,colloquio:1,glo:1};
 var COLL_GROUP={collegio:['collegio','dipartimento','colloquio'],consiglio:['consiglio']};
 function swPres(id){var e=evById(id);return !!e&&!!EV_COLL[e.type]}
 function evById(id){return (state.events||[]).filter(function(x){return x&&x.id===id})[0]}
@@ -8368,6 +8376,23 @@ function swDelete(kind,id){
   document.addEventListener('touchend',fin,{passive:true});
   document.addEventListener('touchcancel',function(){if(row&&mode===1){var r=row;row=null;if(r===openRow)setOpen(null);closeRow(r)}row=null;mode=0},{passive:true});
   document.addEventListener('scroll',function(e){if(openRow&&!mode){closeRow(openRow)}},true);
+  function swWidth(r){return (r.dataset.swk==='coll'||(r.dataset.swk==='event'&&swPres(r.dataset.swid)))?252:156}
+  function openByClick(r){
+    if(openRow&&openRow!==r)closeRow(openRow);
+    acts(r);W=swWidth(r);r.classList.add('swo');r.style.transition='none';r.style.transform='';void r.offsetHeight;
+    r.style.transition='transform .22s cubic-bezier(.22,1,.36,1)';r.style.transform='translateX('+(-W)+'px)';setOpen(r);
+  }
+  document.addEventListener('click',function(e){
+    var tg=e.target&&e.target.closest&&e.target.closest('.swt');
+    if(tg){var rr=tg.closest('.swr');e.stopImmediatePropagation();e.preventDefault();if(rr){if(rr===openRow)closeRow(rr);else openByClick(rr)}return}
+    if(openRow&&e.target.closest&&!openRow.contains(e.target))closeRow(openRow);
+  },true);
+  // pulsante freccia per aprire Presente/Assente/Elimina con il mouse (solo dove c'è un puntatore preciso)
+  if(window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches){
+    var swQ=0,addSwt=function(){swQ=0;document.querySelectorAll('.swr:not(.swok)').forEach(function(r){if(r.querySelector(':scope > .swt'))return;r.insertAdjacentHTML('beforeend','<span class="swt" role="button" aria-label="Mostra azioni" title="Azioni">'+ic('right',16)+'</span>')})};
+    new MutationObserver(function(){if(!swQ)swQ=requestAnimationFrame(addSwt)}).observe(document.body,{childList:true,subtree:true});
+    addSwt();
+  }
   document.addEventListener('click',function(e){if(openRow&&e.target.closest&&openRow.contains(e.target)&&!e.target.closest('.swa')){e.stopPropagation();e.preventDefault();closeRow(openRow)}},true);
   var oldRender=render;
   render=function(){setOpen(null);oldRender.apply(this,arguments)};
