@@ -2342,7 +2342,7 @@ function vAltro(){
     ['task','Attività','check','Correzioni, verifiche, riunioni e consegne'],
     ['tools','Strumenti pratici','tools','Squadre, gruppi, timer e cronometro'],
     ['assenze','Assenze e permessi','noshow',"Malattia, permessi (anche orari) e altre assenze: il conto dell'anno"],
-    ['orecoll','Ore collegiali','users','Collegi, dipartimenti, colloqui generali e consigli di classe:<br>le 40 + 40 ore'],['coll','Colloqui individuali','chat','Prepara i colloqui con le famiglie e archivia gli esiti'],
+    ['orecoll','Ore collegiali','users','Collegi, dipartimenti, colloqui generali, consigli di classe e GLO:<br>le 40 + 40 ore'],['coll','Colloqui individuali','chat','Prepara i colloqui con le famiglie e archivia gli esiti'],
     ['supplenze','Supplenze','clock','Ore extra pagate e recuperi orario'],
     ['note','Annotazioni','note','Scrivi qualsiasi cosa da ricordare'],
     ['doc','Archivio documenti','clip',(prof().id==='collaboratore'?'Ordini di servizio, moduli, documenti personali e link':'Impegni dal calendario, moduli, materiali e link')],
@@ -2956,7 +2956,7 @@ function fmtT(m){return m===0?'0':fmtHM(m)}
 function vOreColl(){
   var y=curSchoolYear();
   var yStart=y+'-09-01',yEnd=(y+1)+'-08-31';
-  var blocks=[['collegio','Collegi, dipartimenti e colloqui generali','Nuovo collegio docenti'],['consiglio','Consigli di classe','Nuovo consiglio di classe']];
+  var blocks=[['collegio','Collegi, dipartimenti e colloqui generali','Nuovo collegio docenti'],['consiglio','Consigli di classe e GLO','Nuovo consiglio di classe']];
   var h=backLink()+'<h1>Ore collegiali</h1><p class="sub">Attività funzionali all\'insegnamento, art. 29 CCNL. Due blocchi da '+ORE_COLL+' ore <strong>separati</strong>. Anno scolastico '+y+'/'+(y+1)+'.</p>';
   h+='<p class="m" style="margin:6px 0 0">Ogni impegno di questo tipo nel calendario, anche quelli caricati da file, compare qui. Segna <strong>Presente</strong> o <strong>Assente</strong> per ognuno: le ore si contano solo dove eri presente. Tocca una riga per cambiare data e orario o per eliminarlo.</p>';
   blocks.forEach(function(b){
@@ -2989,7 +2989,7 @@ function vOreColl(){
       var m=minsOf(e);
       var meta=[(e.start||'')+(e.end?'–'+e.end:'')];
       if(m)meta.push(fmtHM(m));
-      if(b[0]==='collegio'&&TIPI[e.type])meta.push(esc(TIPI[e.type]));if(e.place)meta.push(esc(e.place));
+      if(TIPI[e.type]&&(COLL_GROUP[b[0]]||[]).length>1)meta.push(esc(TIPI[e.type]));if(e.place)meta.push(esc(e.place));
       if(e.pres==='si')meta.push('presente');else if(e.pres==='no')meta.push('assente');
       var ctl='<div class="noteb" style="margin:6px 0 0"><button type="button" class="opill'+(e.pres==='si'?' pri':'')+'" data-act="colpres" data-id="'+e.id+'" data-v="si" aria-pressed="'+(e.pres==='si'?'true':'false')+'">Presente</button><button type="button" class="opill'+(e.pres==='no'?' dng':'')+'" data-act="colpres" data-id="'+e.id+'" data-v="no" aria-pressed="'+(e.pres==='no'?'true':'false')+'">Assente</button></div>';
       return '<div class="evitem">'+'<button type="button" class="rowbtn" data-act="edit" data-kind="event" data-id="'+e.id+'"><span class="time">'+d.getDate()+'<small>'+MESI3[d.getMonth()]+'</small></span><span class="bar'+(e.pres==='si'?' green':(e.pres==='no'?' red':' gray'))+'"></span><span class="grow"><span class="t">'+esc(e.title||b[1])+'</span><span class="m">'+meta.join(', ')+'</span></span><span class="chev">'+ic('edit',18)+'</span></button>'+ctl+'</div>';
@@ -3197,7 +3197,7 @@ function openColl(id,sid,dt){
 }
 function isCollDone(x){return x.noshow!==true&&(x.done===true||(x.done===undefined&&!!String(x.esito||'').trim()))}
 var EV_COLL={collegio:1,consiglio:1,dipartimento:1,colloquio:1,glo:1};
-var COLL_GROUP={collegio:['collegio','dipartimento','colloquio'],consiglio:['consiglio']};
+var COLL_GROUP={collegio:['collegio','dipartimento','colloquio'],consiglio:['consiglio','glo']};
 function swPres(id){var e=evById(id);return !!e&&!!EV_COLL[e.type]}
 function evById(id){return (state.events||[]).filter(function(x){return x&&x.id===id})[0]}
 function isEvDone(e){return !!e&&(EV_COLL[e.type]?e.pres==='si':e.done===true)}
@@ -8631,7 +8631,7 @@ var STEPS_D=[
  {tab:'classi',pad:2,sel:'.navb[data-v="classi"]',t:'Classi',b:'Le tue classi con alunni, voti e verifiche. Tocca una classe per vedere gli alunni e le medie.'},
  {tab:'altro',pad:2,chk:'[data-act="nav"][data-v="orecoll"]',sel:'.navb[data-v="altro"]',t:'Altro',b:'Qui trovi il resto: attività, assenze e permessi, ore collegiali, colloqui, supplenze, annotazioni, documenti, contatti e strumenti pratici come timer e squadre.'},
  {tab:'altro',sel:'[data-act="nav"][data-v="doc"]',scroll:1,t:'Archivio documenti',b:'Nella scheda Impegni puoi aggiungere il file con gli impegni dell’anno (PDF, Word, testo o CSV): l’app lo legge e, dopo il tuo ok, li aggiunge al calendario. Il file non viene salvato.'},
- {tab:'altro',sel:'[data-act="nav"][data-v="orecoll"]',scroll:1,t:'Ore collegiali',b:'Conta le 40 ore dei collegi docenti e le 40 dei consigli di classe. Gli impegni letti dal file compaiono qui da soli: segna Presente o Assente per ognuno e le ore si contano solo dove eri presente. Tocca una riga per cambiare data e orario o per eliminarla.'},
+ {tab:'altro',sel:'[data-act="nav"][data-v="orecoll"]',scroll:1,t:'Ore collegiali',b:'Conta le 40 ore di collegi, dipartimenti e colloqui generali e le 40 di consigli di classe e GLO. Gli impegni letti dal file compaiono qui da soli: segna Presente o Assente per ognuno e le ore si contano solo dove eri presente. Tocca una riga per cambiare data e orario o per eliminarla.'},
  {tab:'oggi',sel:'#fab',t:'Aggiungere una cosa nuova',b:'Il pulsante + crea qualcosa di nuovo e cambia in base alla schermata: un impegno, un voto, una classe, un’attività…'},
  {tab:'altro',t:'Impostazioni',b:'In Altro › Impostazioni attivi i promemoria per impegni e attività, scegli il tema chiaro o scuro, blocchi l’app con un PIN e salvi un backup dei dati. Con un account ritrovi tutto su ogni dispositivo.'},
  {tab:'oggi',t:'Tutto pronto',b:'Puoi cominciare da Oggi o dal Calendario. Se ti serve, rivedi la guida da Altro › Impostazioni › Guida all’uso.',go:'Inizia'}

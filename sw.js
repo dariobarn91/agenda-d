@@ -1,5 +1,5 @@
 /* Agenda decente - service worker: uso offline e notifiche locali */
-const VERSION = 'ad-v61';
+const VERSION = 'ad-v62';
 const CORE = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 const EXTERNAL_OK = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com', 'tessdata.projectnaptha.com'];
 
